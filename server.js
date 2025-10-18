@@ -6,18 +6,29 @@ import { dirname, join } from "path";
 
 const app = express();
 const server = createServer(app);
-const io = new Server(server);
-const __dirname = dirname(fileURLToPath(import.meta.url));
-
-app.use(express.static("public"));
-app.get("/", (req, res) => {
-  res.sendFile(join(__dirname, "/app/index.html"));
+const io = new Server(server, {
+  cors: {
+    origin: "*", // Allow all origins (you can restrict later)
+    methods: ["GET", "POST"]
+  }
 });
 
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const PORT = process.env.PORT || 9000;
+
+// Serve static files
+app.use(express.static(join(__dirname, "public")));
+
+// Main route
+app.get("/", (req, res) => {
+  res.sendFile(join(__dirname, "app", "index.html"));
+});
+
+// Store connected users in rooms
 const rooms = {};
 
 io.on("connection", (socket) => {
-  console.log("🔌 New connection:", socket.id);
+  console.log(`🔌 New connection: ${socket.id}`);
 
   socket.on("create-room", ({ username, roomId }) => {
     socket.join(roomId);
@@ -35,7 +46,7 @@ io.on("connection", (socket) => {
 
     console.log(`🟣 ${username} joined room ${roomId}`);
 
-    // Notify existing peers that a new peer has joined (so they send offer)
+    // Notify existing peers that a new peer has joined
     socket.to(roomId).emit("new-peer", { peerId: socket.id, username });
 
     io.to(roomId).emit("update-users", rooms[roomId]);
@@ -60,6 +71,7 @@ io.on("connection", (socket) => {
   });
 });
 
-server.listen(9000, () => {
-  console.log("🚀 Server listening on port 9000");
+// Start the server
+server.listen(PORT, () => {
+  console.log(`🚀 Server running on port ${PORT}`);
 });
