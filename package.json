@@ -2,6 +2,7 @@
   "name": "video-calling-soft",
   "version": "1.0.0",
   "description": "A real-time video calling web app using Node.js, Express, Socket.io, and WebRTC.",
+  "type": "module",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
